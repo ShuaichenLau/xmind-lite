@@ -229,4 +229,6 @@ XMind 8 `content.xml` 解析、保存往返一致、编辑后字段保留、XML 
 
 ## License
 
-未指定开源协议。如需 MIT / Apache-2.0，补一个 `LICENSE` 文件并在本行替换即可。
+[MIT](LICENSE) © 2026 ShuaichenLau
+
+第三方组件：Electron（MIT）、JSZip（MIT / GPLv3 双协议，本项目使用 MIT），详见 `vendor/jszip.min.js` 头部注释。

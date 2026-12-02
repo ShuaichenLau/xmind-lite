@@ -1,0 +1,101 @@
+{
+  "name": "xmind-lite",
+  "productName": "XMind Lite",
+  "version": "0.1.5",
+  "private": true,
+  "type": "module",
+  "main": "electron/main.cjs",
+  "description": "轻量思维导图编辑器，可直接打开和保存 .xmind 文件",
+  "author": "XMind Lite",
+  "copyright": "© 2026 XMind Lite",
+  "homepage": "https://localhost/",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js",
+    "test": "node test/run.js",
+    "icon": "node scripts/make-icon.js",
+    "desktop": "electron .",
+    "build:exe": "node scripts/make-icon.js && node scripts/build-exe.js",
+    "build:installer": "node scripts/build-installer.js",
+    "postinstall": "node scripts/vendor.js",
+    "version:bump": "node scripts/bump-version.js"
+  },
+  "dependencies": {
+    "jszip": "^3.10.1"
+  },
+  "devDependencies": {
+    "electron": "^31.7.7",
+    "electron-builder": "^26.18.0",
+    "resedit": "^2.0.3"
+  },
+  "build": {
+    "appId": "com.xmindlite.app",
+    "productName": "XMind Lite",
+    "copyright": "© 2026 XMind Lite",
+    "directories": {
+      "output": "dist-installer",
+      "buildResources": "assets"
+    },
+    "electronDist": "node_modules/electron/dist",
+    "electronVersion": "31.7.7",
+    "asar": true,
+    "asarUnpack": [],
+    "files": [
+      "index.html",
+      "src/**/*",
+      "vendor/**/*",
+      "assets/icon.png",
+      "assets/icon.ico",
+      "electron/**/*",
+      "README.md",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "assets/icon.ico",
+      "requestedExecutionLevel": "asInvoker",
+      "legalTrademarks": "XMind Lite",
+      "artifactName": "XMind-Lite-Setup-${version}-${arch}.exe"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowElevation": true,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "XMind Lite",
+      "installerIcon": "assets/icon.ico",
+      "uninstallerIcon": "assets/icon.ico",
+      "installerHeaderIcon": "assets/icon.ico",
+      "installerLanguages": [
+        "zh_CN"
+      ],
+      "language": "2052",
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false,
+      "menuCategory": false,
+      "artifactName": "XMind-Lite-Setup-${version}-${arch}.exe",
+      "include": "build/installer.nsh"
+    },
+    "fileAssociations": [
+      {
+        "ext": "xmind",
+        "name": "XMindLite.xmind",
+        "description": "XMind 思维导图",
+        "icon": "assets/icon.ico",
+        "role": "Editor"
+      }
+    ]
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

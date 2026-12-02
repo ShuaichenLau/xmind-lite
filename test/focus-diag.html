@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>focus diagnostics</title>
+<style>
+  body { font: 12px/1.6 monospace; margin: 0; }
+  pre { margin: 6px; white-space: pre-wrap; }
+  iframe { width: 1200px; height: 700px; border: 1px solid #ccc; }
+</style>
+</head>
+<body>
+<pre id="report">running…</pre>
+<iframe id="app" src="/index.html?file=/test/fixtures/demo.xmind"></iframe>
+<script type="module">
+const lines = [];
+const log = (...a) => lines.push(a.join(' '));
+const out = () => { document.getElementById('report').textContent = lines.join('\n'); };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+const frame = document.getElementById('app');
+const doc = () => frame.contentDocument;
+const win = () => frame.contentWindow;
+
+function zoom() {
+  const el = doc().querySelector('#zoom-label');
+  return el ? el.textContent : '?';
+}
+function toast() {
+  const el = doc().querySelector('.toast');
+  return el ? el.textContent : '(no toast)';
+}
+function selectedId() {
+  const s = doc().querySelector('#viewport g.node.selected');
+  return s ? s.getAttribute('data-id') : null;
+}
+
+await new Promise((resolve) => frame.addEventListener('load', resolve, { once: true }));
+await sleep(2500);
+
+log('nodes       :', doc().querySelectorAll('#viewport g.node').length);
+log('zoom(fit)   :', zoom());
+log('buttons     :', ['btn-fit', 'btn-focus', 'btn-root'].map((id) => id + '=' + !!doc().querySelector('#' + id)).join(' '));
+
+// 选中第 3 个节点
+const g = doc().querySelectorAll('#viewport g.node')[2];
+const opts = { bubbles: true, clientX: 20, clientY: 20 };
+g.dispatchEvent(new (win().MouseEvent)('mousedown', opts));
+g.dispatchEvent(new (win().MouseEvent)('click', opts));
+await sleep(400);
+log('picked      :', selectedId());
+log('zoom(after pick):', zoom());
+
+doc().querySelector('#btn-focus').click();
+await sleep(120);
+log('zoom(mid)   :', zoom());
+await sleep(900);
+log('zoom(focus) :', zoom(), '| toast:', toast());
+
+// 根节点
+doc().querySelector('#btn-root').click();
+await sleep(900);
+log('zoom(root)  :', zoom(), '| selected:', selectedId(), '| toast:', toast());
+
+// 根节点聚焦（大树 -> 应按可读比例裁切）
+doc().querySelector('#btn-focus').click();
+await sleep(900);
+log('zoom(focus root) :', zoom(), '| toast:', toast());
+log('transform   :', doc().querySelector('#viewport').getAttribute('transform'));
+
+// 全部折叠 / 全部展开（走画布右键菜单）
+function openBgMenu() {
+  doc().querySelector('#map').dispatchEvent(
+    new (win().MouseEvent)('contextmenu', { bubbles: true, clientX: 400, clientY: 300 }),
+  );
+  return [...doc().querySelectorAll('#ctx-menu .ctx-item')];
+}
+let items = openBgMenu();
+log('背景菜单    :', items.map((i) => i.textContent.trim()).join(' | '));
+items.find((i) => i.textContent.includes('全部折叠')).click();
+await sleep(700);
+log('折叠后节点  :', doc().querySelectorAll('#viewport g.node').length, '| zoom:', zoom());
+items = openBgMenu();
+items.find((i) => i.textContent.includes('全部展开')).click();
+await sleep(700);
+log('展开后节点  :', doc().querySelectorAll('#viewport g.node').length, '| zoom:', zoom());
+
+// 浏览器版的「文件」下拉
+const fileBtn = doc().querySelector('#btn-file-menu');
+log('文件下拉可见  :', fileBtn ? !fileBtn.hidden : 'missing');
+if (fileBtn) {
+  fileBtn.click();
+  await sleep(300);
+  const menu = doc().querySelector('#ctx-menu');
+  log('菜单项        :', menu && !menu.hidden ? [...menu.querySelectorAll('.ctx-item')].map((el) => el.textContent.trim()).join(' | ') : '(未打开)');
+  doc().dispatchEvent(new (win().MouseEvent)('mousedown', { bubbles: true }));
+  await sleep(200);
+  log('点击别处关闭  :', (doc().querySelector('#ctx-menu') || {}).hidden);
+}
+
+out();
+</script>
+</body>
+</html>

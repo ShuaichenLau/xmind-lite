@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>XMind Lite · 思维导图</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%232f6feb'/%3E%3Cpath d='M16 9v14M16 16h8M16 16h-8' stroke='white' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E" />
+<link rel="stylesheet" href="./src/styles.css" />
+</head>
+<body>
+  <header class="toolbar">
+    <div class="brand"><span class="dot"></span>XMind Lite</div>
+
+    <button id="btn-file-menu" class="tb" title="文件菜单" hidden>文件 ▾</button>
+
+    <span class="divider"></span>
+
+    <button id="btn-undo" class="tb icon" title="撤销 (Ctrl+Z)">↶</button>
+    <button id="btn-redo" class="tb icon" title="重做 (Ctrl+Y)">↷</button>
+
+    <span class="divider"></span>
+
+    <label class="field">
+      <span>视图</span>
+      <select id="sel-view" title="画布背景">
+        <option value="default">默认背景</option>
+        <option value="eyecare">护眼绿</option>
+        <option value="dark">深色模式</option>
+      </select>
+    </label>
+    <label class="field">
+      <span>结构</span>
+      <select id="sel-structure">
+        <option value="map">思维导图</option>
+        <option value="right">逻辑图（右）</option>
+        <option value="left">逻辑图（左）</option>
+        <option value="down">组织架构</option>
+      </select>
+    </label>
+
+    <span class="spacer"></span>
+
+    <div class="zoom">
+      <button id="btn-zoom-out" class="tb icon" title="缩小">−</button>
+      <span id="zoom-label">100%</span>
+      <button id="btn-zoom-in" class="tb icon" title="放大">+</button>
+    </div>
+    <button id="btn-fit" class="tb" title="适应窗口 (0)">适应</button>
+    <button id="btn-focus" class="tb" title="聚焦选中主题：自动缩放到最佳百分比 (Shift+F)">聚焦</button>
+    <button id="btn-root" class="tb" title="回到根节点：选中中心主题并回到全局视图 (Ctrl+Home)">根节点</button>
+    <button id="btn-fullscreen" class="tb icon" title="全屏 (F11)">⛶</button>
+  </header>
+
+  <div id="file-tabs" class="file-tabs"></div>
+
+  <main id="canvas-wrap">
+    <svg id="map" xmlns="http://www.w3.org/2000/svg">
+      <g id="viewport"></g>
+    </svg>
+    <div id="hint">
+      <span class="hint-close" title="隐藏（帮助 → 快捷键说明 可重新打开）">×</span>
+      <b>快捷键</b>：Tab 子主题 · Enter 同级 · F2 编辑 · Delete 删除 · 空格 折叠 · Shift+F 聚焦 · Ctrl+Home 根节点<br />
+      Ctrl+Z 撤销 · Ctrl+S 保存 · Ctrl+Shift+S 另存为 · Ctrl+N 新建 · Ctrl+T/W 标签页 · Ctrl+Tab 切换 · Ctrl+滚轮 缩放<br />
+      Alt+<b>-</b>/<b>=</b> 折叠/展开当前 · Ctrl+Shift+<b>-</b>/<b>+</b> 全部折叠/展开（右键菜单也有）<br />
+      拖拽主题可移动层级 · 滚轮平移 · 把 .xmind 拖入窗口即可打开
+    </div>
+    <div id="drop-mask"><div>松开鼠标以打开 .xmind 文件</div></div>
+  </main>
+
+  <footer class="statusbar">
+    <div id="sheet-tabs" class="sheet-tabs"></div>
+    <div id="status" class="status"></div>
+  </footer>
+
+  <input type="file" id="file-input" accept=".xmind,application/vnd.xmind.workbook" multiple hidden />
+  <div id="ctx-menu" class="ctx-menu" hidden></div>
+
+  <script src="./vendor/jszip.min.js"></script>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

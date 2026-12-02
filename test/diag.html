@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>layout diagnostics</title>
+<style>
+  body { font: 13px/1.6 monospace; margin: 0; background: #fff; }
+  pre { margin: 8px; white-space: pre-wrap; }
+  #map { display: block; }
+</style>
+</head>
+<body>
+<pre id="report">running…</pre>
+<svg id="map" xmlns="http://www.w3.org/2000/svg"></svg>
+<script src="../vendor/jszip.min.js"></script>
+<script type="module">
+import { readXmind } from '../src/xmind-read.js';
+import { computeLayout } from '../src/layout.js';
+import { measureTopic } from '../src/text.js';
+import { standaloneSvg } from '../src/render.js';
+import { writeXmind } from '../src/xmind-write.js';
+import { countTopics } from '../src/model.js';
+
+const file = new URLSearchParams(location.search).get('file') || '/test/fixtures/demo.xmind';
+const canvas = document.createElement('canvas').getContext('2d');
+const lines = [];
+
+function report(ok, msg) { lines.push((ok ? 'OK   ' : 'FAIL ') + msg); }
+
+try {
+  const res = await fetch(file);
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  const blob = await res.blob();
+  const { sheets, format } = await readXmind(blob);
+  const sheet = sheets[0];
+  report(true, `format=${format} sheets=${sheets.length} topics=${countTopics(sheet.root)}`);
+  report(sheet.root.title === 'LangChain', `root title = ${JSON.stringify(sheet.root.title)}`);
+
+  let worstCanvas = { over: 0, id: null, text: "" };
+  let overflowCount = 0;
+  for (const structure of ['map', 'right', 'left', 'down']) {
+    const layout = computeLayout(sheet.root, { structure, measure: measureTopic });
+    let over = 0;
+    for (const n of layout.nodes) {
+      for (const l of n.lines) {
+        canvas.font = n.font;
+        const w = canvas.measureText(l).width;
+        const over12 = w - (n.w - n.padX * 2);
+        if (over12 > 0.5) {
+          over += 1;
+          if (over12 > worstCanvas.over) worstCanvas = { over: over12, id: n.id, text: l, structure };
+        }
+      }
+    }
+    overflowCount += over;
+    report(over === 0, `structure=${structure} nodes=${layout.nodes.length} edges=${layout.edges.length} overflowing lines=${over}`);
+  }
+  report(overflowCount === 0, `canvas worst overflow: ${worstCanvas.over.toFixed(1)}px ${JSON.stringify(worstCanvas.text || "")}`);
+
+  // render preview at 100% then verify real DOM text metrics
+  const layout = computeLayout(sheet.root, { structure: sheet.structure, measure: measureTopic });
+  const svgText = standaloneSvg(layout, sheet.theme, null, 1);
+  const holder = document.getElementById('map');
+  holder.outerHTML = svgText;
+  const svgEl = document.querySelector('svg');
+  let bad = 0;
+  let worst = { over: 0, text: '' };
+  for (const g of svgEl.querySelectorAll('g.node')) {
+    const rect = g.querySelector('rect');
+    if (!rect) continue;
+    const rectRight = Number(rect.getAttribute('x')) + Number(rect.getAttribute('width'));
+    rectRight;
+    for (const t of g.querySelectorAll(':scope > text')) {
+      const bbox = t.getBBox();
+      const over = bbox.x + bbox.width - (Number(rect.getAttribute('width')) - 2);
+      if (over > 0.5) {
+        bad += 1;
+        if (over > worst.over) worst = { over, text: t.textContent };
+      }
+    }
+  }
+  report(bad === 0, `real DOM text overflow: ${bad} lines, worst ${worst.over.toFixed(1)}px ${JSON.stringify(worst.text)}`);
+
+  // browser save -> reopen round trip (uses the vendored JSZip in the page)
+  const savedBlob = await writeXmind(sheets, { type: 'blob' });
+  const reopened = await readXmind(savedBlob);
+  report(
+    reopened.sheets[0].root.title === sheet.root.title && countTopics(reopened.sheets[0].root) === 52,
+    `browser save/reopen: ${savedBlob.size} bytes, topics=${countTopics(reopened.sheets[0].root)}`,
+  );
+
+  // PNG export path: SVG -> Image -> canvas -> toBlob
+  const png = await new Promise((resolve) => {
+    const src = new Blob([standaloneSvg(layout, sheet.theme, null, 2)], { type: 'image/svg+xml' });
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement('canvas');
+      c.width = img.width;
+      c.height = img.height;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, c.width, c.height);
+      ctx.drawImage(img, 0, 0);
+      const data = ctx.getImageData(0, 0, Math.min(200, c.width), Math.min(200, c.height)).data;
+      const colored = data.some((v, i) => i % 4 !== 3 && v > 0 && v < 250);
+      c.toBlob((b) => resolve({ size: b ? b.size : 0, w: c.width, h: c.height, colored }), 'image/png');
+    };
+    img.onerror = () => resolve({ size: 0, error: 'image load failed' });
+    img.src = URL.createObjectURL(src);
+  });
+  report(png.size > 1000 && png.colored, `png export: ${JSON.stringify(png)}`);
+  report(true, 'rendered preview at 100%');
+} catch (err) {
+  report(false, 'EXCEPTION ' + err.message);
+}
+document.getElementById('report').textContent = lines.join('\n');
+</script>
+</body>
+</html>

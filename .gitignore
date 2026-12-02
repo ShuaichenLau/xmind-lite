@@ -1,0 +1,17 @@
+# 依赖
+node_modules/
+
+# 打包产物（体积大，随时可重建）
+dist/
+dist-installer/
+
+# 临时与测试输出
+test/out/
+*.log
+*.tmp
+*.bak
+
+# 系统文件
+.DS_Store
+Thumbs.db
+desktop.ini

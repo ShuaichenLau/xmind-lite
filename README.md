@@ -6,7 +6,7 @@
 - 支持格式：XMind 2020+ / XMind 8 / 本应用保存的文件
 - 前端零构建：原生 ES Module + 自研布局引擎 + SVG 渲染，运行时只依赖一个 `jszip`（已内置在 `vendor/`）
 - 平台：Windows 11 x64（浏览器版不限平台）
-- 版本：0.1.5
+- 版本：0.1.5 · **[⬇ 下载安装包](https://github.com/ShuaichenLau/xmind-lite/releases/latest)**
 
 ![主界面](docs/screenshots/main.jpg)
 
@@ -54,9 +54,8 @@
 
 ### 方式一：Windows 安装包（推荐给普通用户）
 
-```
-dist-installer/XMind-Lite-Setup-0.1.5-x64.exe     # 80 MB
-```
+从 **[Releases](https://github.com/ShuaichenLau/xmind-lite/releases/latest)** 下载
+`XMind-Lite-Setup-0.1.5-x64.exe`（80 MB，SHA256 `753873ee…1d0302`），源码构建也会输出到 `dist-installer/`。
 
 - 按用户安装（默认 `%LOCALAPPDATA%\Programs\xmind-lite`），**不需要管理员权限**
 - 自动创建桌面 / 开始菜单快捷方式，并注册 `.xmind` 文件关联
